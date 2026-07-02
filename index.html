@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DSA Mentor AI</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- ================= HEADER ================= -->
+
+        <header>
+
+            <div class="logo">
+                <i class="fa-solid fa-brain"></i>
+            </div>
+
+            <h1>DSA Mentor AI</h1>
+
+            <p>
+                Paste any LeetCode problem and get AI-powered hints,
+                optimized approach, Java solution,
+                explanation and complexity analysis instantly.
+            </p>
+
+        </header>
+
+        <!-- ================= INPUT ================= -->
+
+        <section class="input-section">
+
+            <label for="question">
+                <i class="fa-solid fa-code"></i>
+                LeetCode Problem
+            </label>
+
+            <textarea
+                id="question"
+                placeholder="Paste your complete LeetCode problem here..."
+                rows="10"></textarea>
+
+            <button id="generateBtn">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                Analyze with AI
+            </button>
+
+        </section>
+
+        <!-- ================= LOADING ================= -->
+
+        <div id="loading" class="loading hidden">
+
+            <div class="spinner"></div>
+
+            <p>AI is analyzing your problem...</p>
+
+        </div>
+
+        <!-- ================= OUTPUT ================= -->
+
+        <section id="output" class="hidden">
+
+            <div class="card">
+
+                <h2>💡 Hint</h2>
+
+                <div id="hint">
+                    Your hint will appear here...
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <h2>🚀 Best Approach</h2>
+
+                <div id="approach">
+                    AI will explain the optimal approach.
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <h2>👨‍💻 Java Solution</h2>
+
+                <pre><code id="solution">
+// Java solution will appear here
+</code></pre>
+
+            </div>
+
+            <div class="card">
+
+                <h2>📖 Explanation</h2>
+
+                <div id="explanation">
+                    AI explanation will appear here.
+                </div>
+
+            </div>
+
+            <div class="complexity">
+
+                <div class="complexity-card">
+
+                    <div class="icon">⏱</div>
+
+                    <h3>Time Complexity</h3>
+
+                    <p id="timeComplexity">
+                        -
+                    </p>
+
+                </div>
+
+                <div class="complexity-card">
+
+                    <div class="icon">💾</div>
+
+                    <h3>Space Complexity</h3>
+
+                    <p id="spaceComplexity">
+                        -
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= FOOTER ================= -->
+
+        <footer>
+
+            <hr>
+
+            <p class="creator">
+                Made with ❤️ by <strong>Mohit Saraswat</strong>
+            </p>
+
+        </footer>
+
+    </div>
+
+    <script src="index.js"></script>
+
+</body>
+
+</html>
