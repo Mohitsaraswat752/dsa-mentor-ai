@@ -24,7 +24,7 @@ const RESPONSE_SCHEMA = {
         javaSolution: {
             type: "STRING",
             description:
-                "Clean, compilable Java Solution class only. No markdown backticks and no explanatory prose or comments."
+                "Clean, compilable Java Solution class formatted across multiple lines with \\n line breaks and 4-space indentation. No markdown backticks and no explanatory prose."
         },
         explanation: {
             type: "ARRAY",
@@ -72,7 +72,7 @@ Rules:
 - hint1: 1-2 short sentences giving a gentle nudge without naming the exact algorithm or data structure.
 - hint2: 1-2 short sentences giving a stronger clue pointing to the key pattern, data structure, or transition.
 - approach: 3-5 short, plain-text steps (no leading bullet symbols).
-- javaSolution: Only valid, cleanly indented Java code (no markdown code fences, no prose).
+- javaSolution: Only valid Java code formatted across multiple lines using newline (\\n) breaks and 4-space indentation (never minified on one line; no markdown code fences, no prose).
 - explanation: 3-5 short, plain-text lines (no leading bullet symbols) explaining why it works.
 - timeComplexity: ONLY the Big-O expression (e.g., O(n), O(n log n), O(m * n)).
 - spaceComplexity: ONLY the Big-O expression (e.g., O(1), O(n), O(m * n)).
@@ -111,12 +111,241 @@ function cleanComplexity(value) {
     return match ? match[0] : text || "Not available";
 }
 
+function formatJavaIfMinified(code) {
+    const normalized = String(code || "").replace(/\r\n/g, "\n").trim();
+    if (!normalized) return "";
+
+    const lines = normalized.split("\n");
+    const maxLine = Math.max(...lines.map((line) => line.length));
+    if (lines.length >= 4 && maxLine <= 220) {
+        return normalized;
+    }
+
+    let out = "";
+    let indent = 0;
+    let parenDepth = 0;
+    let inDouble = false;
+    let inSingle = false;
+    let inLineComment = false;
+    let inBlockComment = false;
+    let atLineStart = true;
+    const braceKinds = [];
+
+    const writeIndent = () => "    ".repeat(Math.max(0, indent));
+    const trimTrailingSpaces = () => {
+        out = out.replace(/[ \t]+$/, "");
+    };
+    const nextNonSpace = (idx) => {
+        let j = idx + 1;
+        while (j < normalized.length && /\s/.test(normalized[j])) j += 1;
+        return normalized.slice(j, j + 8);
+    };
+    const prevNonSpaceChar = () => {
+        for (let j = out.length - 1; j >= 0; j -= 1) {
+            if (!/\s/.test(out[j])) return out[j];
+        }
+        return "";
+    };
+
+    for (let i = 0; i < normalized.length; i += 1) {
+        const ch = normalized[i];
+        const next = normalized[i + 1] || "";
+
+        if (inLineComment) {
+            out += ch;
+            if (ch === "\n") {
+                inLineComment = false;
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (inBlockComment) {
+            out += ch;
+            if (ch === "*" && next === "/") {
+                out += "/";
+                i += 1;
+                inBlockComment = false;
+            }
+            continue;
+        }
+
+        if (inDouble) {
+            out += ch;
+            if (ch === "\\") {
+                if (i + 1 < normalized.length) {
+                    out += normalized[i + 1];
+                    i += 1;
+                }
+            } else if (ch === '"') {
+                inDouble = false;
+            }
+            continue;
+        }
+
+        if (inSingle) {
+            out += ch;
+            if (ch === "\\") {
+                if (i + 1 < normalized.length) {
+                    out += normalized[i + 1];
+                    i += 1;
+                }
+            } else if (ch === "'") {
+                inSingle = false;
+            }
+            continue;
+        }
+
+        if (ch === "/" && next === "/") {
+            if (atLineStart) out += writeIndent();
+            out += "//";
+            i += 1;
+            inLineComment = true;
+            atLineStart = false;
+            continue;
+        }
+
+        if (ch === "/" && next === "*") {
+            if (atLineStart) out += writeIndent();
+            out += "/*";
+            i += 1;
+            inBlockComment = true;
+            atLineStart = false;
+            continue;
+        }
+
+        if (ch === "\n" || ch === "\r") {
+            if (!atLineStart) {
+                trimTrailingSpaces();
+                out += "\n";
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (ch === " " || ch === "\t") {
+            if (!atLineStart && !out.endsWith(" ")) {
+                out += " ";
+            }
+            continue;
+        }
+
+        if (ch === "(") {
+            parenDepth += 1;
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            out += ch;
+            continue;
+        }
+
+        if (ch === ")") {
+            parenDepth = Math.max(0, parenDepth - 1);
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            out += ch;
+            continue;
+        }
+
+        if (ch === '"') {
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            inDouble = true;
+            out += ch;
+            continue;
+        }
+
+        if (ch === "'") {
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            inSingle = true;
+            out += ch;
+            continue;
+        }
+
+        if (ch === "{") {
+            const prev = prevNonSpaceChar();
+            const insideArray = braceKinds[braceKinds.length - 1] === "array";
+            const isArrayInit =
+                insideArray || prev === "=" || prev === "]" || prev === ",";
+            braceKinds.push(isArrayInit ? "array" : "block");
+            if (isArrayInit) {
+                if (atLineStart) {
+                    out += writeIndent();
+                    atLineStart = false;
+                }
+                out += "{";
+            } else {
+                trimTrailingSpaces();
+                out += (atLineStart ? writeIndent() : " ") + "{\n";
+                indent += 1;
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (ch === "}") {
+            const kind = braceKinds.pop() || "block";
+            if (kind === "array") {
+                out += "}";
+                atLineStart = false;
+            } else {
+                indent = Math.max(0, indent - 1);
+                trimTrailingSpaces();
+                if (!atLineStart) {
+                    out += "\n";
+                }
+                out += `${writeIndent()}}`;
+                const ahead = nextNonSpace(i);
+                if (/^(else|catch|finally|while)\b/.test(ahead)) {
+                    out += " ";
+                    atLineStart = false;
+                } else if (ahead.startsWith(";") || ahead.startsWith(",") || ahead.startsWith(")")) {
+                    atLineStart = false;
+                } else {
+                    out += "\n";
+                    atLineStart = true;
+                }
+            }
+            continue;
+        }
+
+        if (ch === ";" && parenDepth === 0) {
+            trimTrailingSpaces();
+            out += ";\n";
+            atLineStart = true;
+            continue;
+        }
+
+        if (atLineStart) {
+            out += writeIndent();
+            atLineStart = false;
+        }
+        out += ch;
+    }
+
+    return out
+        .split("\n")
+        .map((line) => line.replace(/[ \t]+$/, ""))
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+}
+
 function normalizeSections(raw) {
     return {
         hint1: String(raw?.hint1 || "").trim() || "Not available",
         hint2: String(raw?.hint2 || "").trim() || "Not available",
         approach: normalizeList(raw?.approach),
-        javaSolution: stripCodeFences(raw?.javaSolution) || "// Not available",
+        javaSolution:
+            formatJavaIfMinified(stripCodeFences(raw?.javaSolution)) || "// Not available",
         explanation: normalizeList(raw?.explanation),
         timeComplexity: cleanComplexity(raw?.timeComplexity),
         spaceComplexity: cleanComplexity(raw?.spaceComplexity)

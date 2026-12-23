@@ -286,7 +286,9 @@ function renderSections(sections) {
     hint2TextEl.textContent = sections.hint2 || "Not available";
     renderList(approachListEl, sections.approach, "Not available");
 
-    const cleanCode = stripCodeFences(sections.javaSolution || "// Not available");
+    const cleanCode = formatJavaIfMinified(
+        stripCodeFences(sections.javaSolution || "// Not available")
+    );
     currentCode = cleanCode;
     renderJavaCode(cleanCode);
     resetCopyButton();
@@ -397,6 +399,234 @@ function stripCodeFences(code) {
     const trimmed = String(code || "").trim();
     const match = trimmed.match(/^```(?:java)?\s*\n([\s\S]*?)\n?```$/i);
     return (match ? match[1] : trimmed).trim();
+}
+
+function formatJavaIfMinified(code) {
+    const normalized = String(code || "").replace(/\r\n/g, "\n").trim();
+    if (!normalized) return "";
+
+    const lines = normalized.split("\n");
+    const maxLine = Math.max(...lines.map((line) => line.length));
+    if (lines.length >= 4 && maxLine <= 220) {
+        return normalized;
+    }
+
+    let out = "";
+    let indent = 0;
+    let parenDepth = 0;
+    let inDouble = false;
+    let inSingle = false;
+    let inLineComment = false;
+    let inBlockComment = false;
+    let atLineStart = true;
+    const braceKinds = [];
+
+    const writeIndent = () => "    ".repeat(Math.max(0, indent));
+    const trimTrailingSpaces = () => {
+        out = out.replace(/[ \t]+$/, "");
+    };
+    const nextNonSpace = (idx) => {
+        let j = idx + 1;
+        while (j < normalized.length && /\s/.test(normalized[j])) j += 1;
+        return normalized.slice(j, j + 8);
+    };
+    const prevNonSpaceChar = () => {
+        for (let j = out.length - 1; j >= 0; j -= 1) {
+            if (!/\s/.test(out[j])) return out[j];
+        }
+        return "";
+    };
+
+    for (let i = 0; i < normalized.length; i += 1) {
+        const ch = normalized[i];
+        const next = normalized[i + 1] || "";
+
+        if (inLineComment) {
+            out += ch;
+            if (ch === "\n") {
+                inLineComment = false;
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (inBlockComment) {
+            out += ch;
+            if (ch === "*" && next === "/") {
+                out += "/";
+                i += 1;
+                inBlockComment = false;
+            }
+            continue;
+        }
+
+        if (inDouble) {
+            out += ch;
+            if (ch === "\\") {
+                if (i + 1 < normalized.length) {
+                    out += normalized[i + 1];
+                    i += 1;
+                }
+            } else if (ch === '"') {
+                inDouble = false;
+            }
+            continue;
+        }
+
+        if (inSingle) {
+            out += ch;
+            if (ch === "\\") {
+                if (i + 1 < normalized.length) {
+                    out += normalized[i + 1];
+                    i += 1;
+                }
+            } else if (ch === "'") {
+                inSingle = false;
+            }
+            continue;
+        }
+
+        if (ch === "/" && next === "/") {
+            if (atLineStart) out += writeIndent();
+            out += "//";
+            i += 1;
+            inLineComment = true;
+            atLineStart = false;
+            continue;
+        }
+
+        if (ch === "/" && next === "*") {
+            if (atLineStart) out += writeIndent();
+            out += "/*";
+            i += 1;
+            inBlockComment = true;
+            atLineStart = false;
+            continue;
+        }
+
+        if (ch === "\n" || ch === "\r") {
+            if (!atLineStart) {
+                trimTrailingSpaces();
+                out += "\n";
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (ch === " " || ch === "\t") {
+            if (!atLineStart && !out.endsWith(" ")) {
+                out += " ";
+            }
+            continue;
+        }
+
+        if (ch === "(") {
+            parenDepth += 1;
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            out += ch;
+            continue;
+        }
+
+        if (ch === ")") {
+            parenDepth = Math.max(0, parenDepth - 1);
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            out += ch;
+            continue;
+        }
+
+        if (ch === '"') {
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            inDouble = true;
+            out += ch;
+            continue;
+        }
+
+        if (ch === "'") {
+            if (atLineStart) {
+                out += writeIndent();
+                atLineStart = false;
+            }
+            inSingle = true;
+            out += ch;
+            continue;
+        }
+
+        if (ch === "{") {
+            const prev = prevNonSpaceChar();
+            const insideArray = braceKinds[braceKinds.length - 1] === "array";
+            const isArrayInit =
+                insideArray || prev === "=" || prev === "]" || prev === ",";
+            braceKinds.push(isArrayInit ? "array" : "block");
+            if (isArrayInit) {
+                if (atLineStart) {
+                    out += writeIndent();
+                    atLineStart = false;
+                }
+                out += "{";
+            } else {
+                trimTrailingSpaces();
+                out += (atLineStart ? writeIndent() : " ") + "{\n";
+                indent += 1;
+                atLineStart = true;
+            }
+            continue;
+        }
+
+        if (ch === "}") {
+            const kind = braceKinds.pop() || "block";
+            if (kind === "array") {
+                out += "}";
+                atLineStart = false;
+            } else {
+                indent = Math.max(0, indent - 1);
+                trimTrailingSpaces();
+                if (!atLineStart) {
+                    out += "\n";
+                }
+                out += `${writeIndent()}}`;
+                const ahead = nextNonSpace(i);
+                if (/^(else|catch|finally|while)\b/.test(ahead)) {
+                    out += " ";
+                    atLineStart = false;
+                } else if (ahead.startsWith(";") || ahead.startsWith(",") || ahead.startsWith(")")) {
+                    atLineStart = false;
+                } else {
+                    out += "\n";
+                    atLineStart = true;
+                }
+            }
+            continue;
+        }
+
+        if (ch === ";" && parenDepth === 0) {
+            trimTrailingSpaces();
+            out += ";\n";
+            atLineStart = true;
+            continue;
+        }
+
+        if (atLineStart) {
+            out += writeIndent();
+            atLineStart = false;
+        }
+        out += ch;
+    }
+
+    return out
+        .split("\n")
+        .map((line) => line.replace(/[ \t]+$/, ""))
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
 }
 
 function cleanComplexity(text) {
