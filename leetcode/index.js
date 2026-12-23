@@ -1,5 +1,3 @@
-const API_KEY = "AQ.Ab8RN6LQZ5bizST24F8ftHh0KL5CSMT0";
-
 const generateBtn = document.getElementById("generateBtn");
 
 generateBtn.addEventListener("click", generateAnswer);
@@ -16,98 +14,26 @@ async function generateAnswer() {
     document.getElementById("loading").classList.remove("hidden");
     document.getElementById("output").classList.add("hidden");
 
-    const prompt = `
-You are an expert DSA Mentor.
-
-Analyze this LeetCode problem.
-
-${question}
-
-IMPORTANT RULES
-
-1. Hint:
-- Maximum 3 lines.
-
-2. Approach:
-- Maximum 5 short bullet points.
-
-3. Java Solution:
-- Only Java code.
-- No explanation inside the code.
-
-4. Explanation:
-- Maximum 5 short lines.
-
-5. Time Complexity:
-- Write ONLY the complexity.
-Example:
-O(n)
-O(n log n)
-
-6. Space Complexity:
-- Write ONLY the complexity.
-Example:
-O(1)
-
-Reply ONLY in this exact format.
-
-Hint:
-...
-
-Approach:
-...
-
-Java Solution:
-...
-
-Explanation:
-...
-
-Time Complexity:
-...
-
-Space Complexity:
-...
-`;
-
     try {
 
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    contents: [
-                        {
-                            parts: [
-                                {
-                                    text: prompt
-                                }
-                            ]
-                        }
-                    ],
-                    generationConfig: {
-                        temperature: 0.2,
-                        maxOutputTokens: 1500
-                    }
-                })
-            }
-        );
+        const response = await fetch("/.netlify/functions/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ question })
+        });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
 
         document.getElementById("loading").classList.add("hidden");
 
         if (!response.ok) {
-            alert(data.error?.message || "Gemini API Error");
+            alert(data?.error?.message || `Server Error (${response.status})`);
             return;
         }
 
-        const text =
-            data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const text = data?.text || "";
 
         console.log(text);
 
