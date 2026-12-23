@@ -1,5 +1,5 @@
 const GEMINI_ENDPOINT =
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
 const MAX_QUESTION_LENGTH = 20000;
 
@@ -126,6 +126,7 @@ exports.handler = async (event) => {
             body: JSON.stringify({
                 contents: [
                     {
+                        role: "user",
                         parts: [
                             {
                                 text: buildPrompt(question)
@@ -134,7 +135,6 @@ exports.handler = async (event) => {
                     }
                 ],
                 generationConfig: {
-                    temperature: 0.2,
                     maxOutputTokens: 1500
                 }
             })
@@ -158,8 +158,11 @@ exports.handler = async (event) => {
             });
         }
 
-        const text =
-            data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const text = parts
+            .filter((part) => !part.thought && typeof part.text === "string")
+            .map((part) => part.text)
+            .join("");
 
         return jsonResponse(200, { text });
     } catch (err) {
