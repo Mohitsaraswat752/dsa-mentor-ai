@@ -4,163 +4,421 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>DSA Mentor AI</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23182334' stroke='%232A3A52'/%3E%3Cpath d='M9 22h5v-4h5v-4h4' fill='none' stroke='%23F2B84B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
-
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-
 </head>
 
 <body>
-
-    <div class="container">
-
-        <!-- ================= HEADER ================= -->
-
-        <header>
-
-            <div class="logo">
-                <i class="fa-solid fa-brain"></i>
-            </div>
-
-            <h1>DSA Mentor AI</h1>
-
-            <p>
-                Paste any LeetCode problem and get AI-powered hints,
-                optimized approach, Java solution,
-                explanation and complexity analysis instantly.
-            </p>
-
-        </header>
-
-        <!-- ================= INPUT ================= -->
-
-        <section class="input-section">
-
-            <label for="question">
-                <i class="fa-solid fa-code"></i>
-                LeetCode Problem
-            </label>
-
-            <textarea
-                id="question"
-                placeholder="Paste your complete LeetCode problem here..."
-                rows="10"></textarea>
-
-            <button id="generateBtn">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                Analyze with AI
-            </button>
-
-        </section>
-
-        <!-- ================= LOADING ================= -->
-
-        <div id="loading" class="loading hidden">
-
-            <div class="spinner"></div>
-
-            <p>AI is analyzing your problem...</p>
-
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="./" aria-label="DSA Mentor AI home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M5 18h5v-5h5V8h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                        <circle cx="19" cy="8" r="2" fill="currentColor" />
+                    </svg>
+                </span>
+                <span class="brand-name">DSA Mentor AI</span>
+            </a>
+            <span class="topbar-note">Java · Step-by-step hints</span>
         </div>
+    </header>
 
-        <!-- ================= OUTPUT ================= -->
+    <div class="page-shell">
+        <main class="workspace">
+            <!-- Left column: sticky problem input -->
+            <section class="input-column" aria-labelledby="heroHeading">
+                <div class="input-sticky">
+                    <div class="intro">
+                        <h1 id="heroHeading">Get unstuck without spoiling the answer</h1>
+                        <p class="intro-copy">
+                            Paste a LeetCode problem and uncover guidance one step at a time—from a gentle nudge to the
+                            full Java solution.
+                        </p>
+                    </div>
 
-        <section id="output" class="hidden">
+                    <form id="analyzeForm" class="panel input-panel" novalidate>
+                        <div class="panel-head">
+                            <label for="question" class="field-label">LeetCode problem</label>
+                            <span id="charCount" class="char-count" aria-live="polite">0 / 20,000</span>
+                        </div>
 
-            <div class="card">
+                        <textarea id="question" name="question" rows="7" maxlength="20000" spellcheck="false"
+                            placeholder="Paste the problem statement, examples, and constraints here..."></textarea>
 
-                <h2>💡 Hint</h2>
+                        <div class="input-tools">
+                            <div class="tool-buttons">
+                                <button id="exampleBtn" type="button" class="btn-ghost">Try an example</button>
+                                <button id="clearBtn" type="button" class="btn-ghost" disabled>Clear</button>
+                            </div>
+                            <span id="shortcutHint" class="shortcut-hint">Ctrl + Enter</span>
+                        </div>
 
-                <div id="hint">
-                    Your hint will appear here...
+                        <button id="generateBtn" type="submit" class="btn-primary" disabled>
+                            <span class="btn-label">Analyze problem</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right column: states & hint ladder -->
+            <section class="results-column" aria-label="Analysis results">
+                <!-- Empty state -->
+                <div id="emptyState" class="panel empty-panel">
+                    <div class="empty-head">
+                        <h2 class="section-heading">Your hint ladder</h2>
+                        <p class="muted-copy">
+                            Only Hint 1 opens at first. Reveal the rest only when you want a stronger push.
+                        </p>
+                    </div>
+
+                    <ol class="preview-list">
+                        <li class="preview-item">
+                            <span class="step-index">01</span>
+                            <div>
+                                <span class="preview-title">Hint 1</span>
+                                <span class="preview-desc">A gentle nudge without naming the algorithm</span>
+                            </div>
+                        </li>
+                        <li class="preview-item">
+                            <span class="step-index">02</span>
+                            <div>
+                                <span class="preview-title">Hint 2</span>
+                                <span class="preview-desc">The core pattern or data structure to consider</span>
+                            </div>
+                        </li>
+                        <li class="preview-item">
+                            <span class="step-index">03</span>
+                            <div>
+                                <span class="preview-title">Approach</span>
+                                <span class="preview-desc">Concise step-by-step plan for the optimal solution</span>
+                            </div>
+                        </li>
+                        <li class="preview-item">
+                            <span class="step-index">04</span>
+                            <div>
+                                <span class="preview-title">Java solution</span>
+                                <span class="preview-desc">Highlighted code with line numbers and one-click copy</span>
+                            </div>
+                        </li>
+                        <li class="preview-item">
+                            <span class="step-index">05</span>
+                            <div>
+                                <span class="preview-title">Explanation</span>
+                                <span class="preview-desc">Short walkthrough of why the solution holds</span>
+                            </div>
+                        </li>
+                        <li class="preview-item">
+                            <span class="step-index">06</span>
+                            <div>
+                                <span class="preview-title">Complexity</span>
+                                <span class="preview-desc">Time and space bounds at a glance</span>
+                            </div>
+                        </li>
+                    </ol>
                 </div>
 
-            </div>
-
-            <div class="card">
-
-                <h2>🚀 Best Approach</h2>
-
-                <div id="approach">
-                    AI will explain the optimal approach.
+                <!-- Loading state -->
+                <div id="loadingState" class="results-loading hidden" role="status" aria-live="polite"
+                    aria-label="Analyzing your problem">
+                    <div class="results-toolbar">
+                        <div class="skeleton skel-pill"></div>
+                        <div class="skeleton skel-btn"></div>
+                    </div>
+                    <div class="panel skel-card">
+                        <div class="skeleton skel-title"></div>
+                        <div class="skeleton skel-line"></div>
+                        <div class="skeleton skel-line skel-line-short"></div>
+                    </div>
+                    <div class="panel skel-card skel-card-compact">
+                        <div class="skeleton skel-title-sm"></div>
+                    </div>
+                    <div class="panel skel-card skel-card-compact">
+                        <div class="skeleton skel-title-sm"></div>
+                    </div>
+                    <div class="panel skel-card skel-card-compact">
+                        <div class="skeleton skel-title-sm"></div>
+                    </div>
+                    <div class="panel skel-card skel-card-compact">
+                        <div class="skeleton skel-title-sm"></div>
+                    </div>
+                    <div class="panel skel-card skel-card-compact">
+                        <div class="skeleton skel-title-sm"></div>
+                    </div>
+                    <span class="sr-only">Analyzing your problem...</span>
                 </div>
 
-            </div>
-
-            <div class="card">
-
-                <h2>👨‍💻 Java Solution</h2>
-
-                <pre><code id="solution">
-// Java solution will appear here
-</code></pre>
-
-            </div>
-
-            <div class="card">
-
-                <h2>📖 Explanation</h2>
-
-                <div id="explanation">
-                    AI explanation will appear here.
+                <!-- Error state -->
+                <div id="errorState" class="panel error-panel hidden" role="alert">
+                    <div class="error-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                            <path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                            <circle cx="12" cy="16.5" r="1" fill="currentColor" />
+                        </svg>
+                    </div>
+                    <div class="error-content">
+                        <h2 class="section-heading">Couldn't analyze this problem</h2>
+                        <p id="errorMessage" class="error-message"></p>
+                        <p class="muted-copy">Your pasted problem is still saved.</p>
+                        <div class="error-actions">
+                            <button id="retryBtn" type="button" class="btn-secondary">Try again</button>
+                        </div>
+                    </div>
                 </div>
 
-            </div>
+                <!-- Results state: Hint ladder -->
+                <div id="outputState" class="results-output hidden">
+                    <div class="results-toolbar">
+                        <div class="toolbar-meta">
+                            <h2 class="section-heading">Hint ladder</h2>
+                            <span id="progressLabel" class="progress-badge" aria-live="polite">1 of 6 revealed</span>
+                        </div>
+                        <button id="toggleAllBtn" type="button" class="btn-secondary">Show everything</button>
+                    </div>
 
-            <div class="complexity">
+                    <div id="hintLadder" class="ladder">
+                        <!-- Step 1: Hint 1 -->
+                        <article class="panel ladder-step" data-step="0">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="true"
+                                    aria-controls="panel-hint1">
+                                    <span class="step-index">01</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Hint 1</span>
+                                        <span class="step-sub">A gentle nudge</span>
+                                    </span>
+                                    <span class="step-status" data-status>Open</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-hint1" class="step-collapse is-open">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <p id="hint1Text" class="step-prose"></p>
+                                        <div class="step-footer" data-next-wrap>
+                                            <button type="button" class="btn-reveal-next" data-reveal-next="1">
+                                                Reveal Hint 2
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
 
-                <div class="complexity-card">
+                        <!-- Step 2: Hint 2 -->
+                        <article class="panel ladder-step" data-step="1">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="false"
+                                    aria-controls="panel-hint2">
+                                    <span class="step-index">02</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Hint 2</span>
+                                        <span class="step-sub">The core pattern</span>
+                                    </span>
+                                    <span class="step-status" data-status>Reveal</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-hint2" class="step-collapse">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <p id="hint2Text" class="step-prose"></p>
+                                        <div class="step-footer" data-next-wrap>
+                                            <button type="button" class="btn-reveal-next" data-reveal-next="2">
+                                                Reveal Approach
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
 
-                    <div class="icon">⏱</div>
+                        <!-- Step 3: Approach -->
+                        <article class="panel ladder-step" data-step="2">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="false"
+                                    aria-controls="panel-approach">
+                                    <span class="step-index">03</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Approach</span>
+                                        <span class="step-sub">Step-by-step plan</span>
+                                    </span>
+                                    <span class="step-status" data-status>Reveal</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-approach" class="step-collapse">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <ul id="approachList" class="step-list"></ul>
+                                        <div class="step-footer" data-next-wrap>
+                                            <button type="button" class="btn-reveal-next" data-reveal-next="3">
+                                                Reveal Java solution
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
 
-                    <h3>Time Complexity</h3>
+                        <!-- Step 4: Java solution -->
+                        <article class="panel ladder-step" data-step="3">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="false"
+                                    aria-controls="panel-solution">
+                                    <span class="step-index">04</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Java solution</span>
+                                        <span class="step-sub">Clean implementation</span>
+                                    </span>
+                                    <span class="step-status" data-status>Reveal</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-solution" class="step-collapse">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <div class="code-frame">
+                                            <div class="code-toolbar">
+                                                <span class="code-lang">Solution.java</span>
+                                                <button id="copyCodeBtn" type="button" class="btn-copy">
+                                                    <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24"
+                                                        fill="none" aria-hidden="true">
+                                                        <rect x="9" y="9" width="13" height="13" rx="2"
+                                                            stroke="currentColor" stroke-width="2" />
+                                                        <path
+                                                            d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                                                            stroke="currentColor" stroke-width="2" />
+                                                    </svg>
+                                                    <span id="copyBtnLabel">Copy</span>
+                                                </button>
+                                            </div>
+                                            <div class="code-scroll">
+                                                <div id="lineNumbers" class="line-numbers" aria-hidden="true"></div>
+                                                <pre class="code-pre"><code id="solutionCode" class="code-content"></code></pre>
+                                            </div>
+                                        </div>
+                                        <div class="step-footer" data-next-wrap>
+                                            <button type="button" class="btn-reveal-next" data-reveal-next="4">
+                                                Reveal Explanation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
 
-                    <p id="timeComplexity">
-                        -
-                    </p>
+                        <!-- Step 5: Explanation -->
+                        <article class="panel ladder-step" data-step="4">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="false"
+                                    aria-controls="panel-explanation">
+                                    <span class="step-index">05</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Explanation</span>
+                                        <span class="step-sub">Why this works</span>
+                                    </span>
+                                    <span class="step-status" data-status>Reveal</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-explanation" class="step-collapse">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <ul id="explanationList" class="step-list"></ul>
+                                        <div class="step-footer" data-next-wrap>
+                                            <button type="button" class="btn-reveal-next" data-reveal-next="5">
+                                                Reveal Complexity
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
 
+                        <!-- Step 6: Complexity -->
+                        <article class="panel ladder-step" data-step="5">
+                            <h3 class="step-heading">
+                                <button type="button" class="step-trigger" aria-expanded="false"
+                                    aria-controls="panel-complexity">
+                                    <span class="step-index">06</span>
+                                    <span class="step-meta">
+                                        <span class="step-title">Complexity</span>
+                                        <span class="step-sub">Time and space bounds</span>
+                                    </span>
+                                    <span class="step-status" data-status>Reveal</span>
+                                    <span class="step-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="panel-complexity" class="step-collapse">
+                                <div class="step-collapse-inner">
+                                    <div class="step-body">
+                                        <div class="complexity-grid">
+                                            <div class="complexity-stat">
+                                                <span class="stat-label">Time complexity</span>
+                                                <span id="timeComplexity" class="stat-value">-</span>
+                                            </div>
+                                            <div class="complexity-stat">
+                                                <span class="stat-label">Space complexity</span>
+                                                <span id="spaceComplexity" class="stat-value">-</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
                 </div>
+            </section>
+        </main>
 
-                <div class="complexity-card">
-
-                    <div class="icon">💾</div>
-
-                    <h3>Space Complexity</h3>
-
-                    <p id="spaceComplexity">
-                        -
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- ================= FOOTER ================= -->
-
-        <footer>
-
-            <hr>
-
-            <p class="creator">
-                Made with ❤️ by <strong>Mohit Saraswat</strong>
-            </p>
-
+        <footer class="site-footer">
+            <p>Made with ❤️ by <strong>Mohit Saraswat</strong></p>
         </footer>
-
     </div>
 
     <script src="index.js"></script>
-
 </body>
 
 </html>
